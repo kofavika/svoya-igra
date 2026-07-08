@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Своя игра">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Своя игра — Spotlight 2</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(145deg, #0b2a4a 0%, #1a4b6d 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+            margin: 0;
+            -webkit-text-size-adjust: 100%;
+        }
+        .game-container {
+            max-width: 1100px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(4px);
+            border-radius: 48px;
+            padding: 24px 24px 32px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), inset 0 1px 3px rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        h1 {
+            text-align: center;
+            color: #f9e45b;
+            font-size: clamp(28px, 6vw, 52px);
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-shadow: 0 4px 0 #8b6b1e, 0 8px 16px rgba(0,0,0,0.5);
+            margin-bottom: 12px;
+            word-break: break-word;
+        }
+        .subhead {
+            text-align: center;
+            color: #b8d9f0;
+            font-size: clamp(14px, 2vw, 20px);
+            font-weight: 400;
+            letter-spacing: 1px;
+            opacity: 0.8;
+            margin-bottom: 24px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .category {
+            background: #1f3a57;
+            color: #f0f9ff;
+            font-size: clamp(14px, 1.6vw, 22px);
+            font-weight: 700;
+            text-align: center;
+            padding: 16px 6px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 6px 0 #0b1a2b, inset 0 2px 4px rgba(255,255,255,0.1);
+            border-bottom: 2px solid #f9e45b;
+            word-break: break-word;
+            line-height: 1.2;
+        }
+        .cell {
+            background: #1f4b6e;
+            color: #f9e45b;
+            font-size: clamp(28px, 4vw, 48px);
+            font-weight: 800;
+            text-align: center;
+            padding: 20px 6px;
+            border-radius: 20px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #0f2c44, inset 0 2px 6px rgba(255, 255, 255, 0.15);
+            transition: all 0.1s ease;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            user-select: none;
+            min-height: 80px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .cell:hover:not(.used) {
+            transform: scale(1.02);
+            background: #286a94;
+            box-shadow: 0 6px 0 #0f2c44, 0 0 20px rgba(249, 228, 91, 0.3);
+        }
+        .cell.used {
+            background: #1a3349;
+            color: #3a5f7a;
+            cursor: default;
+            box-shadow: inset 0 4px 8px rgba(0,0,0,0.4);
+            border-color: transparent;
+            transform: scale(0.96);
+            pointer-events: none;
+        }
+        .card {
+            background: #eaf4fb;
+            border-radius: 40px;
+            padding: 32px 28px;
+            margin: 12px 0 20px;
+            min-height: 200px;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: inset 0 0 0 2px #f9e45b, 0 12px 28px rgba(0,0,0,0.6);
+            transition: all 0.2s;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        .card.visible {
+            display: flex;
+        }
+        .card-question {
+            font-size: clamp(20px, 3.2vw, 36px);
+            font-weight: 600;
+color: #0a2a44;
+            text-align: center;
+            margin-bottom: 20px;
+            line-height: 1.4;
+            width: 100%;
+        }
+        .card-answer {
+            font-size: clamp(18px, 2.6vw, 30px);
+            font-weight: 500;
+            color: #1f5a3a;
+            background: #d4e8d4;
+            padding: 14px 28px;
+            border-radius: 60px;
+            display: none;
+            margin: 8px 0 16px;
+            text-align: center;
+            border: 2px dashed #2d7a4a;
+            max-width: 95%;
+        }
+        .card-answer.show {
+            display: block;
+        }
+        .card-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            justify-content: center;
+            margin-top: 8px;
+        }
+        .btn {
+            border: none;
+            padding: 14px 32px;
+            border-radius: 60px;
+            font-size: clamp(16px, 1.6vw, 24px);
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+            box-shadow: 0 6px 0 rgba(0,0,0,0.2);
+            letter-spacing: 0.5px;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            background: #ffffff;
+            color: #0a2a44;
+            border: 1px solid rgba(255,255,255,0.4);
+        }
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0,0,0,0.2);
+        }
+        .btn-answer {
+            background: #f9e45b;
+            color: #1a3a4a;
+        }
+        .btn-close {
+            background: #4b7a9c;
+            color: white;
+        }
+        .btn-reset {
+            background: #e0594a;
+            color: white;
+            padding: 14px 40px;
+            font-size: clamp(16px, 1.6vw, 22px);
+            margin-top: 8px;
+        }
+        .btn-reset:hover {
+            background: #c74a3a;
+            transform: scale(1.02);
+        }
+        .btn-answer:hover {
+            background: #f5d93a;
+        }
+        .btn-close:hover {
+            background: #3a6a8c;
+        }
+        .footer {
+            display: flex;
+            justify-content: center;
+            margin-top: 8px;
+        }
+        .score {
+            text-align: center;
+            color: #f0f9ff;
+            font-size: clamp(18px, 2.2vw, 30px);
+            font-weight: 600;
+            margin-top: 8px;
+            background: rgba(0,0,0,0.3);
+            padding: 10px 24px;
+            border-radius: 60px;
+            display: inline-block;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .score span {
+            color: #f9e45b;
+            font-weight: 800;
+            font-size: clamp(24px, 2.8vw, 38px);
+        }
+        .score-wrap {
+            text-align: center;
+        }
+
+        @media (max-width: 700px) {
+            .game-container { padding: 16px 12px 20px; }
+            .grid { gap: 8px; }
+            .cell { min-height: 64px; padding: 14px 4px; font-size: clamp(24px, 5vw, 36px); }
+            .category { font-size: clamp(11px, 2.2vw, 16px); padding: 12px 4px; }
+            .card { padding: 24px 16px; min-height: 160px; }
+        }
+        @media (max-width: 480px) {
+            .grid { gap: 6px; }
+            .cell { min-height: 54px; padding: 10px 2px; font-size: 20px; border-radius: 14px; }
+            .category { font-size: 10px; padding: 10px 2px; border-radius: 14px; }
+            .card { border-radius: 28px; padding: 18px 12px; min-height: 140px; }
+            .btn { padding: 10px 18px; font-size: 14px; }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <h1>🐾 СВОЯ ИГРА</h1>
+    <div class="subhead">Spotlight 2 · Английский язык · 2 класс</div>
+
+    <div class="grid" id="grid"></div>
+
+    <div class="card" id="card">
+        <div class="card-question" id="questionText"></div>
+        <div class="card-answer" id="answerText"></div>
+        <div class="card-buttons">
+            <button class="btn btn-answer" id="showAnswerBtn">📖 Показать ответ</button>
+            <button class="btn btn-close" id="closeCardBtn">✖️ Закрыть</button>
+        </div>
+    </div>
+
+    <div class="score-wrap">
+<div class="score">🏆 Счёт: <span id="scoreDisplay">0</span></div>
+    </div>
+    <div class="footer">
+        <button class="btn btn-reset" id="resetBtn">🔄 Новая игра</button>
+    </div>
+</div>
+
+<script>
+    // ======= ДАННЫЕ =======
+    const categories = [
+        { name: '🐶 Animals', icon: '🐾' },
+        { name: '🏃 I Can!', icon: '💪' },
+        { name: '🧸 Toys & Looks', icon: '🎨' },
+        { name: '☀️ Weather & Clothes', icon: '👕' }
+    ];
+
+    const questions = [
+        // Категория 0: Animals
+        [
+            { q: 'Какое животное умеет плавать и говорит "Splish, splash!"?', a: 'Fish (рыба)' },
+            { q: 'Кто умеет петь и летать? Подсказка: живёт в небе.', a: 'Bird (птица)' },
+            { q: 'Это животное умеет прыгать, как в песенке: "Boing, boing!" Кто это?', a: 'Frog (лягушка)' },
+            { q: 'Какое животное умеет танцевать, бегать и карабкаться? Оно похоже на человека.', a: 'Chimp (шимпанзе)' },
+            { q: 'Назови животное, которое умеет быстро бегать. В цирке на нём часто катаются.', a: 'Horse (лошадь)' }
+        ],
+        // Категория 1: I Can!
+        [
+            { q: 'Как спросить по-английски: "Ты умеешь прыгать?"', a: 'Can you jump?' },
+            { q: 'Закончи фразу: "I can swim like a ..." (кто? из песенки)', a: 'Fish' },
+            { q: 'Ларри говорит: "I can climb the tree." А что отвечает Лулу? "Can you ... the tree?"', a: 'climb' },
+            { q: 'Вставь слово: "I can ... like a frog. Boing, boing!"', a: 'jump' },
+            { q: 'Как сказать по-английски: "Я не умею летать"?', a: 'I can\'t fly.' }
+        ],
+        // Категория 2: Toys & Looks
+        [
+            { q: 'Какая игрушка у Чаклза? Она коричневая и мягкая.', a: 'Teddy bear' },
+            { q: 'У моей балерины голубые ... (что?)', a: 'eyes (глаза)' },
+            { q: 'Где находится мишка? Подсказка: предлог "on" или "under"? "The teddy bear is ... the table." (на столе)', a: 'on' },
+            { q: 'Как сказать: "У него тёмные волосы"?', a: 'He has got dark hair. / He\'s got dark hair.' },
+            { q: 'Назови игрушку-попрыгунчика, которая выскакивает из коробки.', a: 'Jack-in-the-box' }
+        ],
+        // Категория 3: Weather & Clothes
+        [
+            { q: 'Какая погода на картинке? Солнце светит, жарко. Как сказать?', a: 'It\'s sunny! / It\'s hot!' },
+            { q: 'Что надевают на голову, когда идёт дождь?', a: 'Hat (шляпа) или coat (пальто) — правильный ответ: hat' },
+            { q: 'Что снимают, когда жарко? "Take off your ..." (куртка)', a: 'jacket' },
+            { q: 'Какая погода: дует сильный ветер, холодно. Как сказать по-английски?', a: 'It\'s windy! / It\'s cold!' },
+            { q: 'Назови три предмета одежды, которые ты носишь летом.', a: 'T-shirt, shorts, hat (или jeans, skirt, shoes — любой разумный набор)' }
+        ]
+    ];
+
+    // ======= СОСТОЯНИЕ =======
+    let used = [];
+    let score = 0;
+    let currentRow = null;
+    let currentCol = null;
+    let cardOpen = false;
+
+    const gridEl = document.getElementById('grid');
+    const cardEl = document.getElementById('card');
+    const questionText = document.getElementById('questionText');
+    const answerText = document.getElementById('answerText');
+    const showAnswerBtn = document.getElementById('showAnswerBtn');
+    const closeCardBtn = document.getElementById('closeCardBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const scoreDisplay = document.getElementById('scoreDisplay');
+
+    // ======= РЕНДЕР =======
+    function renderGrid() {
+        gridEl.innerHTML = '';
+        // Заголовки категорий
+        for (let c = 0; c < categories.length; c++) {
+            const catDiv = document.createElement('div');
+            catDiv.className = 'category';
+            catDiv.textContent = categories[c].name;
+            gridEl.appendChild(catDiv);
+        }
+
+        // Ячейки: 5 строк (100–500), 4 колонки
+        const values = [100, 200, 300, 400, 500];
+        for (let r = 0; r < 5; r++) {
+            for (let c = 0; c < 4; c++) {
+                const cell = document.
+createElement('div');
+                cell.className = 'cell';
+                if (used.some(u => u.row === r && u.col === c)) {
+                    cell.classList.add('used');
+                    cell.textContent = '✓';
+                } else {
+                    cell.textContent = values[r];
+                    cell.dataset.row = r;
+                    cell.dataset.col = c;
+                    cell.addEventListener('click', () => openCard(r, c));
+                }
+                gridEl.appendChild(cell);
+            }
+        }
+    }
+
+    function updateScore() {
+        scoreDisplay.textContent = score;
+    }
+
+    // ======= КАРТОЧКА =======
+    function openCard(row, col) {
+        if (cardOpen) return;
+        if (used.some(u => u.row === row && u.col === col)) return;
+
+        currentRow = row;
+        currentCol = col;
+        cardOpen = true;
+
+        const qData = questions[col][row];
+        questionText.textContent = qData.q;
+        answerText.textContent = qData.a;
+        answerText.classList.remove('show');
+        cardEl.classList.add('visible');
+
+        // Заблокируем ячейку сразу, чтобы нельзя было нажать повторно
+        markUsed(row, col);
+    }
+
+    function markUsed(row, col) {
+        used.push({ row, col });
+        const cell = gridEl.querySelector(`.cell[data-row="${row}"][data-col="${col}"]`);
+        if (cell) {
+            cell.classList.add('used');
+            cell.textContent = '✓';
+            cell.style.pointerEvents = 'none';
+        }
+    }
+
+    function closeCard() {
+        cardEl.classList.remove('visible');
+        cardOpen = false;
+        currentRow = null;
+        currentCol = null;
+        answerText.classList.remove('show');
+    }
+
+    // ======= ОБРАБОТЧИКИ КНОПОК =======
+    showAnswerBtn.addEventListener('click', () => {
+        if (currentRow !== null && currentCol !== null) {
+            answerText.classList.add('show');
+            // Добавляем очки, если ещё не добавлены
+            const values = [100, 200, 300, 400, 500];
+            const points = values[currentRow];
+            // Проверяем, не добавлены ли уже очки за этот вопрос
+            if (!window._pointsAdded) window._pointsAdded = {};
+            const key = `${currentRow}-${currentCol}`;
+            if (!window._pointsAdded[key]) {
+                score += points;
+                window._pointsAdded[key] = true;
+                updateScore();
+            }
+        }
+    });
+
+    closeCardBtn.addEventListener('click', closeCard);
+
+    // ======= СБРОС =======
+    function resetGame() {
+        used = [];
+        score = 0;
+        window._pointsAdded = {};
+        cardOpen = false;
+        cardEl.classList.remove('visible');
+        answerText.classList.remove('show');
+        updateScore();
+        renderGrid();
+    }
+
+    resetBtn.addEventListener('click', resetGame);
+
+    // ======= СТАРТ =======
+    renderGrid();
+    updateScore();
+</script>
+</body>
+</html>
